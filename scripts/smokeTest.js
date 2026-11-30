@@ -143,6 +143,37 @@ async function main() {
   check('historia clínica en PDF', r.status === 200 && r.tipo.includes('pdf'));
   r = await api('GET', '/reportes/turnos?formato=doc', null, admin);
   check('formato inválido rechazado', r.status === 400);
+  r = await api('GET', '/reportes/turnos?formato=csv&desde=2000-01-01&hasta=2100-01-01', null, admin);
+  const csv = new TextDecoder().decode(r.data);
+  check('las fechas del reporte salen en dd/mm/aaaa (no aaaa-mm-dd)',
+    /\d{2}\/\d{2}\/\d{4}/.test(csv) && !/\d{4}-\d{2}-\d{2}/.test(csv));
+
+  console.log('\n== Asistente ==');
+  const preguntar = (token, mensaje) => api('POST', '/asistente', { mensaje }, token);
+  const lunesAR = lunes.split('-').reverse().join('/'); // dd/mm/aaaa
+  r = await api('POST', '/asistente', { mensaje: 'hola' });
+  check('el asistente exige estar logueado (401)', r.status === 401);
+  r = await preguntar(recep, '   ');
+  check('mensaje vacío rechazado por la validación (400)', r.status === 400);
+  r = await preguntar(recep, `turnos libres de Diaz el ${lunesAR}`);
+  check('turnos libres de un médico en una fecha, con botones para dar turno',
+    r.status === 200 && r.data.data.intencion === 'libres' && r.data.data.respuesta.includes(lunesAR) &&
+    r.data.data.acciones.some((a) => a.ruta?.includes(`/turnos?nuevo=1&medico=1&fecha=${lunes}`)));
+  r = await preguntar(recep, 'primer turno libre de Diaz');
+  check('primer horario libre de un médico',
+    r.data.data.intencion === 'primer_libre' && /\d{2}\/\d{2}\/\d{4} a las \d{2}:\d{2}/.test(r.data.data.respuesta));
+  r = await preguntar(recep, 'buscar paciente 40111222');
+  check('busca un paciente por DNI y ofrece "Ver ficha"',
+    r.data.data.intencion === 'buscar' && r.data.data.acciones.some((a) => a.ruta === `/pacientes/${pacId}`));
+  r = await preguntar(recep, 'historia clínica de Paciente');
+  check('recepción no accede a historia clínica desde el asistente', r.data.data.intencion === 'sin_permiso');
+  r = await preguntar(medico.token, 'turnos libres de Ruiz mañana');
+  check('el médico no consulta la agenda de otro médico', r.data.data.intencion === 'sin_permiso');
+  r = await preguntar(admin, 'cómo reprogramo un turno');
+  check('ayuda de uso: reprogramar', r.data.data.intencion === 'ayuda_reprogramar' && r.data.data.respuesta.includes('Reprogramar'));
+  r = await preguntar(admin, 'qué hora es en tokio');
+  check('mensaje sin sentido responde "no entendí" con ejemplos',
+    r.data.data.intencion === 'no_entendi' && r.data.data.acciones.length > 0);
 
   console.log('\n== Recuperación de contraseña ==');
   r = await api('POST', '/auth/forgot-password', { email: 'noexiste@x.com' });

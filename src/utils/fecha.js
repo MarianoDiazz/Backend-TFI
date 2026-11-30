@@ -57,3 +57,27 @@ export function aFechaExcel(valor, conHora = false) {
 
 export const FORMATO_EXCEL_FECHA = 'dd/mm/yyyy';
 export const FORMATO_EXCEL_FECHA_HORA = 'dd/mm/yyyy hh:mm';
+
+// ---- cálculo con fechas ISO (aaaa-mm-dd), sin líos de zona horaria ----
+const aISO = (f) => new Date(f.getTime() - f.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
+export function sumarDias(iso, dias) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return aISO(new Date(y, m - 1, d + dias));
+}
+
+const NOMBRES_DIA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+
+// '2026-12-05' -> 'sábado 05/12/2026'
+export function fechaConDia(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return `${NOMBRES_DIA[new Date(y, m - 1, d).getDay()]} ${formatearFecha(iso)}`;
+}
+
+// ¿Es una fecha real del calendario? (descarta 31/02, etc.)
+export function fechaValida(y, m, d) {
+  const f = new Date(y, m - 1, d);
+  return f.getFullYear() === y && f.getMonth() === m - 1 && f.getDate() === d;
+}
+
+export const armarISO = (y, m, d) => `${y}-${dos(m)}-${dos(d)}`;

@@ -14,6 +14,7 @@ import * as turnos from '../controllers/turnoController.js';
 import * as consultas from '../controllers/consultaController.js';
 import * as reportes from '../controllers/reporteController.js';
 import * as dashboard from '../controllers/dashboardController.js';
+import * as asistente from '../controllers/asistenteController.js';
 import { crearControladorCatalogo } from '../controllers/catalogoController.js';
 import { especialidadDAO, obraSocialDAO } from '../dao/CatalogoDAO.js';
 
@@ -46,6 +47,9 @@ router.put('/auth/cambiar-password', validar(S.cambiarPasswordSchema), auth.camb
 
 // ---------- Dashboard ----------
 router.get('/dashboard', dashboard.resumen);
+
+// ---------- Asistente (chat de ayuda, todos los roles logueados) ----------
+router.post('/asistente', permitirRoles(...TODOS), validar(S.asistenteSchema), asistente.preguntar);
 
 // ---------- Usuarios (solo ADMIN) ----------
 router.get('/usuarios/roles', permitirRoles(ADMIN), usuarios.listarRoles);
