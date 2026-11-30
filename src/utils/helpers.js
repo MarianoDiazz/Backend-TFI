@@ -44,11 +44,3 @@ export function paginacion(q) {
   const limit = Math.min(100, Math.max(1, Number(q.limit) || 20));
   return { page, limit, offset: (page - 1) * limit };
 }
-
-// Fecha y hora legible en horario argentino, para los reportes
-export function fechaHoraAR(d = new Date()) {
-  return d.toLocaleString('es-AR', {
-    timeZone: 'America/Argentina/Tucuman', hour12: false,
-    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
-  });
-}

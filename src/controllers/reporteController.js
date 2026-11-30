@@ -1,5 +1,6 @@
 import { AppError } from '../utils/AppError.js';
-import { hoyISO, fechaHoraAR } from '../utils/helpers.js';
+import { hoyISO } from '../utils/helpers.js';
+import { ahoraAR, formatearFecha, formatearFechasEnTexto } from '../utils/fecha.js';
 import turnoDAO from '../dao/TurnoDAO.js';
 import pacienteDAO from '../dao/PacienteDAO.js';
 import consultaDAO from '../dao/ConsultaDAO.js';
@@ -24,11 +25,12 @@ async function enviarReporte(res, formato, nombre, reporte) {
   else buffer = await generarPDF(reporte);
 
   res.setHeader('Content-Type', TIPOS_MIME[formato]);
-  res.setHeader('Content-Disposition', `attachment; filename="${nombre}_${hoyISO()}.${formato}"`);
+  res.setHeader('Content-Disposition', `attachment; filename="${nombre}_${formatearFecha(hoyISO()).replaceAll('/', '-')}.${formato}"`);
   res.send(buffer);
 }
 
-const emitido = (req) => `Emitido por ${req.usuario.nombre} ${req.usuario.apellido} el ${fechaHoraAR()}`;
+const emitido = (req) => `Emitido por ${req.usuario.nombre} ${req.usuario.apellido} el ${ahoraAR()}`;
+const periodo = (desde, hasta) => `Período ${formatearFecha(desde)} al ${formatearFecha(hasta)}`;
 
 // GET /api/reportes/turnos?formato=&desde=&hasta=&medico_id=&estado=
 export async function turnos(req, res, next) {
@@ -40,10 +42,10 @@ export async function turnos(req, res, next) {
     const filas = (await turnoDAO.listar(filtros)).map((t) => ({ ...t, hora: t.hora.slice(0, 5) }));
     await enviarReporte(res, formato, 'turnos', {
       titulo: 'Reporte de Turnos',
-      subtitulo: `Período ${desde} al ${hasta}${estado ? ' · Estado ' + estado : ''} · ${emitido(req)}`,
+      subtitulo: `${periodo(desde, hasta)}${estado ? ' · Estado ' + estado : ''} · ${emitido(req)}`,
       horizontal: true,
       columnas: [
-        { key: 'fecha', header: 'Fecha', width: 65 },
+        { key: 'fecha', header: 'Fecha', width: 65, tipo: 'fecha' },
         { key: 'hora', header: 'Hora', width: 40 },
         { key: 'paciente', header: 'Paciente', width: 130 },
         { key: 'paciente_dni', header: 'DNI', width: 65 },
@@ -96,7 +98,7 @@ export async function productividad(req, res, next) {
     });
     await enviarReporte(res, formato, 'productividad_medicos', {
       titulo: 'Productividad por Médico',
-      subtitulo: `Período ${desde} al ${hasta} · ${emitido(req)}`,
+      subtitulo: `${periodo(desde, hasta)} · ${emitido(req)}`,
       columnas: [
         { key: 'medico', header: 'Médico', width: 130 },
         { key: 'especialidad', header: 'Especialidad', width: 100 },
@@ -121,7 +123,7 @@ export async function obrasSociales(req, res, next) {
     const filas = await turnoDAO.resumenPorObraSocial(desde, hasta);
     await enviarReporte(res, formato, 'obras_sociales', {
       titulo: 'Turnos por Obra Social',
-      subtitulo: `Período ${desde} al ${hasta} · ${emitido(req)}`,
+      subtitulo: `${periodo(desde, hasta)} · ${emitido(req)}`,
       columnas: [
         { key: 'obra_social', header: 'Obra social', width: 200 },
         { key: 'turnos', header: 'Turnos dados', width: 100 },
@@ -153,7 +155,7 @@ export async function historia(req, res, next) {
       titulo: `Historia clínica - ${paciente.apellido}, ${paciente.nombre} (DNI ${paciente.dni})`,
       subtitulo: emitido(req),
       columnas: [
-        { key: 'fecha', header: 'Fecha', width: 70 },
+        { key: 'fecha', header: 'Fecha', width: 70, tipo: 'fecha' },
         { key: 'medico', header: 'Médico', width: 120 },
         { key: 'motivo_consulta', header: 'Motivo', width: 150 },
         { key: 'diagnostico', header: 'Diagnóstico', width: 180 },
@@ -169,13 +171,13 @@ export async function historia(req, res, next) {
 // GET /api/reportes/auditoria?formato=
 export async function auditoria(req, res, next) {
   try {
-    const filas = await auditoriaDAO.ultimos(1000);
+    const filas = (await auditoriaDAO.ultimos(1000)).map((a) => ({ ...a, detalle: formatearFechasEnTexto(a.detalle) }));
     await enviarReporte(res, req.query.formato || 'pdf', 'auditoria', {
       titulo: 'Registro de Auditoría',
       subtitulo: `Últimas 1000 acciones · ${emitido(req)}`,
       horizontal: true,
       columnas: [
-        { key: 'fecha', header: 'Fecha y hora', width: 110 },
+        { key: 'fecha', header: 'Fecha y hora', width: 110, tipo: 'fechaHora' },
         { key: 'usuario', header: 'Usuario', width: 120 },
         { key: 'accion', header: 'Acción', width: 80 },
         { key: 'entidad', header: 'Entidad', width: 100 },
