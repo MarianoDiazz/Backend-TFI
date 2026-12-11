@@ -15,6 +15,7 @@ import * as consultas from '../controllers/consultaController.js';
 import * as reportes from '../controllers/reporteController.js';
 import * as dashboard from '../controllers/dashboardController.js';
 import * as asistente from '../controllers/asistenteController.js';
+import * as publico from '../controllers/publicoController.js';
 import { crearControladorCatalogo } from '../controllers/catalogoController.js';
 import { especialidadDAO, obraSocialDAO } from '../dao/CatalogoDAO.js';
 
@@ -38,6 +39,9 @@ const limiteAuth = rateLimit({
 router.post('/auth/login', limiteAuth, validar(S.loginSchema), auth.login);
 router.post('/auth/forgot-password', limiteAuth, validar(S.forgotSchema), auth.forgotPassword);
 router.post('/auth/reset-password', limiteAuth, validar(S.resetSchema), auth.resetPassword);
+
+// ---------- Página de inicio (público, solo lectura) ----------
+router.get('/publico/consultorio', publico.consultorio);
 
 // De acá para abajo todo requiere estar logueado
 router.use(verificarToken);
