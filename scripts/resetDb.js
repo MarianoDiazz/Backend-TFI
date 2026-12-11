@@ -35,7 +35,10 @@ async function main() {
   });
 
   console.log('→ Creando estructura...');
-  await conn.query(fs.readFileSync(path.join(__dirname, '../database/schema.sql'), 'utf8'));
+  // el schema trae 'consultorio_db' fijo; lo reemplazo por DB_NAME para poder armar una base de pruebas aparte
+  const schema = fs.readFileSync(path.join(__dirname, '../database/schema.sql'), 'utf8')
+    .replaceAll('consultorio_db', env.db.database);
+  await conn.query(schema);
   await conn.changeUser({ database: env.db.database });
 
   console.log('→ Cargando catálogos...');

@@ -155,3 +155,10 @@ export const consultaSchema = z.object({
 });
 
 export const consultaUpdateSchema = consultaSchema.omit({ turno_id: true }).partial();
+
+// ---------- Asistente ----------
+export const asistenteSchema = z.object({
+  mensaje: z.string({ error: 'Escribí un mensaje' }).trim()
+    .min(1, 'Escribí un mensaje')
+    .max(300, 'El mensaje admite hasta 300 caracteres'),
+});

@@ -1,5 +1,6 @@
 import { AppError } from '../utils/AppError.js';
 import { hoyISO } from '../utils/helpers.js';
+import { formatearFecha } from '../utils/fecha.js';
 import turnoDAO from '../dao/TurnoDAO.js';
 import pacienteDAO from '../dao/PacienteDAO.js';
 import auditoriaDAO from '../dao/AuditoriaDAO.js';
@@ -81,7 +82,7 @@ export async function crear(req, res, next) {
 
     datos.hora = await validarSlot(datos);
     const id = await turnoDAO.create({ ...datos, estado: 'PENDIENTE', creado_por: req.usuario.id });
-    await auditoriaDAO.registrar(req.usuario.id, 'ALTA', 'turnos', id, `${datos.fecha} ${datos.hora}`);
+    await auditoriaDAO.registrar(req.usuario.id, 'ALTA', 'turnos', id, `${formatearFecha(datos.fecha)} ${String(datos.hora).slice(0, 5)}`);
     res.status(201).json({ ok: true, data: await turnoDAO.findDetalle(id) });
   } catch (err) {
     // por si dos recepcionistas dan el mismo turno al mismo tiempo: lo frena el UNIQUE de la BD
@@ -128,7 +129,7 @@ export async function reprogramar(req, res, next) {
     );
     await turnoDAO.update(turno.id, { fecha, hora: horaNorm, estado: 'PENDIENTE' });
     await auditoriaDAO.registrar(
-      req.usuario.id, 'REPROGRAMA', 'turnos', turno.id, `${turno.fecha} ${turno.hora} -> ${fecha} ${horaNorm}`
+      req.usuario.id, 'REPROGRAMA', 'turnos', turno.id, `${formatearFecha(turno.fecha)} ${turno.hora.slice(0, 5)} -> ${formatearFecha(fecha)} ${horaNorm.slice(0, 5)}`
     );
     res.json({ ok: true, data: await turnoDAO.findDetalle(turno.id) });
   } catch (err) {
